@@ -1052,7 +1052,9 @@ local function updateInventory(data, weight)
 end
 
 RegisterNetEvent('ox_inventory:updateSlots', function(items, weights)
-	if source ~= '' and next(items) then updateInventory(items, weights) end
+	-- Items can change on the server before it has sent the player's inventory, which will already include those changes.
+	if source == '' or not PlayerData.inventory then return end
+	if next(items) then updateInventory(items, weights) end
 end)
 
 RegisterNetEvent('ox_inventory:inventoryReturned', function(data)

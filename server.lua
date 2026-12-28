@@ -73,7 +73,8 @@ function server.setPlayerInventory(player, data)
         until inv.player.ped ~= 0
 
         if server.syncInventory then server.syncInventory(inv) end
-        TriggerClientEvent('ox_inventory:setPlayerInventory', player.source, Inventory.Drops, inventory, totalWeight,
+        -- Items may have changed while waiting for the player's ped
+        TriggerClientEvent('ox_inventory:setPlayerInventory', player.source, Inventory.Drops, inv.items, inv.weight,
             inv.player)
     end
 end

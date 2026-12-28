@@ -45,31 +45,26 @@ const UsefulControls: React.FC<Props> = ({ infoVisible, setInfoVisible }) => {
                   </div>
                 </div>
                 <div className="useful-controls-content-wrapper">
-                  <p>
+                  <div className="useful-controls-row">
+                    <p>{Locale.ui_rmb}</p>
                     <kbd>RMB</kbd>
-                    <br />
-                    {Locale.ui_rmb}
-                  </p>
-                  <p>
+                  </div>
+                  <div className="useful-controls-row">
+                    <p>{Locale.ui_alt_lmb}</p>
                     <kbd>ALT + LMB</kbd>
-                    <br />
-                    {Locale.ui_alt_lmb}
-                  </p>
-                  <p>
+                  </div>
+                  <div className="useful-controls-row">
+                    <p>{Locale.ui_ctrl_lmb}</p>
                     <kbd>CTRL + LMB</kbd>
-                    <br />
-                    {Locale.ui_ctrl_lmb}
-                  </p>
-                  <p>
+                  </div>
+                  <div className="useful-controls-row">
+                    <p>{Locale.ui_shift_drag}</p>
                     <kbd>SHIFT + Drag</kbd>
-                    <br />
-                    {Locale.ui_shift_drag}
-                  </p>
-                  <p>
+                  </div>
+                  <div className="useful-controls-row">
+                    <p>{Locale.ui_ctrl_shift_lmb}</p>
                     <kbd>CTRL + SHIFT + LMB</kbd>
-                    <br />
-                    {Locale.ui_ctrl_shift_lmb}
-                  </p>
+                  </div>
                   <div style={{ textAlign: 'right' }}>🐂</div>
                 </div>
               </div>

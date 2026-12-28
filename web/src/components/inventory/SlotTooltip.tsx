@@ -5,8 +5,14 @@ import { Locale } from '../../store/locale';
 import { useAppSelector } from '../../store';
 import ClockIcon from '../utils/icons/ClockIcon';
 import { getItemUrl } from '../../helpers';
-import Divider from '../utils/Divider';
 import Markdown from '../utils/Markdown';
+
+const TooltipRow: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
+  <div className="tooltip-row">
+    <p>{label}</p>
+    <p>{children}</p>
+  </div>
+);
 
 const SlotTooltip: React.ForwardRefRenderFunction<
   HTMLDivElement,
@@ -28,7 +34,6 @@ const SlotTooltip: React.ForwardRefRenderFunction<
           <div className="tooltip-header-wrapper">
             <p>{item.name}</p>
           </div>
-          <Divider />
         </div>
       ) : (
         <div style={{ ...style }} className="tooltip-wrapper" ref={ref}>
@@ -40,10 +45,9 @@ const SlotTooltip: React.ForwardRefRenderFunction<
                 <p>{(item.duration !== undefined ? item.duration : 3000) / 1000}s</p>
               </div>
             ) : (
-              <p>{item.metadata?.type}</p>
+              item.metadata?.type && <p className="tooltip-type">{item.metadata.type}</p>
             )}
           </div>
-          <Divider />
           {description && (
             <div className="tooltip-description">
               <Markdown content={description} className="tooltip-markdown" />
@@ -52,44 +56,25 @@ const SlotTooltip: React.ForwardRefRenderFunction<
           {inventoryType !== 'crafting' ? (
             <>
               {item.durability !== undefined && (
-                <p>
-                  {Locale.ui_durability}: {Math.trunc(item.durability)}
-                </p>
+                <TooltipRow label={Locale.ui_durability}>{Math.trunc(item.durability)}</TooltipRow>
               )}
               {item.metadata?.ammo !== undefined && (
-                <p>
-                  {Locale.ui_ammo}: {item.metadata.ammo}
-                </p>
+                <TooltipRow label={Locale.ui_ammo}>{item.metadata.ammo}</TooltipRow>
               )}
-              {ammoName && (
-                <p>
-                  {Locale.ammo_type}: {ammoName}
-                </p>
-              )}
-              {item.metadata?.serial && (
-                <p>
-                  {Locale.ui_serial}: {item.metadata.serial}
-                </p>
-              )}
+              {ammoName && <TooltipRow label={Locale.ammo_type}>{ammoName}</TooltipRow>}
+              {item.metadata?.serial && <TooltipRow label={Locale.ui_serial}>{item.metadata.serial}</TooltipRow>}
               {item.metadata?.components && item.metadata?.components[0] && (
-                <p>
-                  {Locale.ui_components}:{' '}
+                <TooltipRow label={Locale.ui_components}>
                   {(item.metadata?.components).map((component: string, index: number, array: []) =>
                     index + 1 === array.length ? Items[component]?.label : Items[component]?.label + ', '
                   )}
-                </p>
+                </TooltipRow>
               )}
-              {item.metadata?.weapontint && (
-                <p>
-                  {Locale.ui_tint}: {item.metadata.weapontint}
-                </p>
-              )}
+              {item.metadata?.weapontint && <TooltipRow label={Locale.ui_tint}>{item.metadata.weapontint}</TooltipRow>}
               {additionalMetadata.map((data: { metadata: string; value: string }, index: number) => (
                 <Fragment key={`metadata-${index}`}>
                   {item.metadata && item.metadata[data.metadata] && (
-                    <p>
-                      {data.value}: {item.metadata[data.metadata]}
-                    </p>
+                    <TooltipRow label={data.value}>{item.metadata[data.metadata]}</TooltipRow>
                   )}
                 </Fragment>
               ))}

@@ -22,15 +22,17 @@ const InventoryControl: React.FC = () => {
   const inputRef = useRef<HTMLInputElement>(null);
   const cursorRef = useRef<number | null>(null);
 
-  const [, use] = useDrop<DragSource, void, any>(() => ({
+  const [{ isOver: isOverUse }, use] = useDrop<DragSource, void, { isOver: boolean }>(() => ({
     accept: 'SLOT',
+    collect: (monitor) => ({ isOver: monitor.isOver() }),
     drop: (source) => {
       source.inventory === 'player' && onUse(source.item);
     },
   }));
 
-  const [, give] = useDrop<DragSource, void, any>(() => ({
+  const [{ isOver: isOverGive }, give] = useDrop<DragSource, void, { isOver: boolean }>(() => ({
     accept: 'SLOT',
+    collect: (monitor) => ({ isOver: monitor.isOver() }),
     drop: (source) => {
       source.inventory === 'player' && onGive(source.item);
     },
@@ -92,7 +94,7 @@ const InventoryControl: React.FC = () => {
             min={0}
           />
           <button
-            className="inventory-control-button"
+            className={`inventory-control-button primary${isOverUse ? ' is-over' : ''}`}
             ref={(el) => {
               use(el);
             }}
@@ -100,7 +102,7 @@ const InventoryControl: React.FC = () => {
             {Locale.ui_use || 'Use'}
           </button>
           <button
-            className="inventory-control-button"
+            className={`inventory-control-button${isOverGive ? ' is-over' : ''}`}
             ref={(el) => {
               give(el);
             }}

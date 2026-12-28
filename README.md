@@ -49,6 +49,15 @@ We do not guarantee compatibility or support for third-party resources.
 - Internal item system provides secure and easy handling for item use effects.
 - Compatibility with 3rd party framework item registration.
 
+### Hotbar in police cars
+
+In the front seats of an emergency vehicle, while Jace's Lighting System (JLS) is running, the hotbar moves from `1`-`5` to `6`-`0`. Players can change those keys in their FiveM key bindings.
+
+- `/hotbarshift` turns this off or on for the player, and is remembered.
+- While the radar ([seeker_dual](https://github.com/Decerim/seeker_dual)) is on, these keys belong to it. Numpad `/` hands them to the hotbar and back.
+- JLS can't be asked which vehicles it is set up for. List exceptions by spawn name, `true` to move the hotbar and `false` to leave it: `setr inventory:hotbarshiftmodels '{"fbi3": true, "firetruk": false}'`
+- Any running resource with "jls" in its name counts as JLS. If yours is called something else: `setr inventory:hotbarshiftresource "my_lights"`
+
 ### Shops
 
 - Restricted access based on groups and licenses.

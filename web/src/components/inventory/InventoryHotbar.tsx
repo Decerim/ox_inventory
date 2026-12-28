@@ -12,13 +12,17 @@ const InventoryHotbar: React.FC = () => {
   const [hotbarVisible, setHotbarVisible] = useState(false);
   const items = useAppSelector(selectLeftInventory).items.slice(0, 5);
 
+  // The keys on show when they aren't the slot numbers, e.g. in a police car
+  const [keys, setKeys] = useState<string[]>();
+
   //stupid fix for timeout
   const [handle, setHandle] = useState<ReturnType<typeof setTimeout>>();
-  useNuiEvent('toggleHotbar', () => {
+  useNuiEvent<{ keys?: string[] } | undefined>('toggleHotbar', (data) => {
     if (hotbarVisible) {
       setHotbarVisible(false);
     } else {
       if (handle) clearTimeout(handle);
+      setKeys(data?.keys);
       setHotbarVisible(true);
       setHandle(setTimeout(() => setHotbarVisible(false), 3000));
     }
@@ -38,7 +42,7 @@ const InventoryHotbar: React.FC = () => {
             {isSlotWithItem(item) && (
               <div className="item-slot-wrapper">
                 <div className="hotbar-slot-header-wrapper">
-                  <div className="inventory-slot-number">{item.slot}</div>
+                  <div className="inventory-slot-number">{keys?.[item.slot - 1] ?? item.slot}</div>
                   <div className="item-slot-info-wrapper">
                     <p>
                       {item.weight > 0

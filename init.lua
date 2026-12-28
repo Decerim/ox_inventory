@@ -103,7 +103,9 @@ else
         disableweapons = GetConvarBool('inventory:disableweapons', false),
         disablesetupnotification = GetConvarBool('inventory:disablesetupnotification', false),
         enablestealcommand = GetConvarBool('inventory:enablestealcommand', true),
-        gloveboxseatrestriction = GetConvarInt('inventory:gloveboxseatrestriction', 0) == 1
+        gloveboxseatrestriction = GetConvarInt('inventory:gloveboxseatrestriction', 0) == 1,
+        hotbarshiftresource = GetConvar('inventory:hotbarshiftresource', ''),
+        hotbarshiftmodels = json.decode(GetConvar('inventory:hotbarshiftmodels', '{}')) or {}
     }
 
     local ignoreweapons = table.create(0, (client.ignoreweapons and #client.ignoreweapons or 0) + 3)

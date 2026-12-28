@@ -31,7 +31,7 @@ const ItemNotification = React.forwardRef(
 
     return (
       <div
-        className="item-notification-item-box"
+        className="item-notification-item-box has-item"
         style={{
           backgroundImage: itemUrl ? `url(${itemUrl})` : 'none',
           ...props.style,

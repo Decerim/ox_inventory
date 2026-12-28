@@ -1,23 +1,42 @@
-$mainColor: #22232c;
-$textColor: #c1c2c5;
-$mainFont: Roboto;
+// Colours, radii, borders, shadow and font come from theme.ts, which follows the lation_ui theme.
+:root {
+  // scale with resolution, but stay readable on small screens
+  --font-xs: max(10px, 1.02vh);
+  --font-sm: max(11px, 1.15vh);
+  --font-md: max(12px, 1.3vh);
+  --font-lg: max(14px, 1.6vh);
+}
 
-$secondaryColor: rgba(12, 12, 12, 0.4);
-$secondaryColorHighlight: #33343f;
-$secondaryColorLight: rgba(0, 0, 0, 0.5);
-$secondaryColorDark: rgba(12, 12, 12, 0.8);
+$mainFont: var(--font, 'Inter', sans-serif);
 
 $gridCols: 5;
 $gridRows: 5;
 $gridSize: 10.2vh;
-$gridGap: 2px;
-$containerSize: calc(#{$gridRows} * #{$gridSize + 0.22vh} + #{$gridRows} * #{$gridGap});
+$gridGap: 0.5vh;
+$rowSize: $gridSize + 0.22vh;
+$containerSize: $gridRows * $rowSize + ($gridRows - 1) * $gridGap;
+
+@mixin panel($background: var(--popup)) {
+  background-color: $background;
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+}
+
+@mixin key-cap {
+  background-color: var(--elevated);
+  color: var(--text);
+  border: var(--border-width) solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  font-family: $mainFont;
+  font-size: var(--font-xs);
+  font-weight: 600;
+  line-height: 1;
+}
 
 body {
   margin: 0;
-  font-family:
-    -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans',
-    'Helvetica Neue', sans-serif;
+  font-family: $mainFont;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   height: 100vh;
@@ -44,62 +63,53 @@ p {
   font-family: $mainFont;
 }
 
-input[type='number']::-webkit-inner-spin-button,
-input[type='number']::-webkit-outer-spin-button {
-  -webkit-appearance: none;
-  -moz-appearance: none;
-  appearance: none;
-}
-
 .app-wrapper {
   height: 100%;
   width: 100%;
-  color: white;
+  color: var(--text);
 }
 
+// context menu
 .context-menu-list {
+  @include panel;
   min-width: 200px;
-  background-color: $mainColor;
-  color: $textColor;
-  padding: 4px;
-  border-color: rgba(0, 0, 0, 0.2);
-  border-style: inset;
-  border-width: 1px;
-  border-radius: 4px;
+  box-sizing: border-box;
+  color: var(--text);
+  padding: 5px;
   outline: none;
   display: flex;
   flex-direction: column;
+  gap: 2px;
 }
 
 .context-menu-item {
-  padding: 8px;
-  border-radius: 4px;
+  padding: 9px 10px;
+  border-radius: var(--radius);
   background-color: transparent;
   outline: none;
   border: none;
-  color: $textColor;
+  color: var(--text);
+  font-family: $mainFont;
+  font-size: var(--font-md);
+  font-weight: 500;
+  text-align: left;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  &:active {
-    transform: none;
-  }
-  &:hover {
-    background-color: $secondaryColorHighlight;
+  transition: background-color 120ms;
+  &:hover,
+  &:focus-visible,
+  &[data-open] {
+    background-color: var(--hover);
     cursor: pointer;
   }
 }
 
-.tooltip-description {
-  padding-top: 5px;
-}
-
-.tooltip-markdown > p {
-  margin: 0;
-}
-
-button:active {
-  transform: translateY(3px);
+.context-menu-chevron {
+  width: 14px;
+  height: 14px;
+  margin-left: 10px;
+  color: var(--text-dim);
 }
 
 .item-drag-preview {
@@ -133,68 +143,90 @@ body.inv-dragging {
   justify-content: center;
   align-items: center;
   height: 100%;
-
-  gap: 20px;
+  gap: 1.2vh;
 }
 
+// amount, use, give, close
 .inventory-control {
+  @include panel(var(--band));
   display: flex;
+  padding: 1vh;
 
   .inventory-control-wrapper {
     display: flex;
     flex-direction: column;
-    gap: 20px;
+    gap: 0.8vh;
     justify-content: center;
     align-items: center;
+    width: max(96px, 13vh);
+  }
+
+  .inventory-control-input,
+  .inventory-control-button {
+    box-sizing: border-box;
+    width: 100%;
+    height: max(34px, 4.2vh);
+    padding: 0 8px;
+    border-radius: var(--radius);
+    border: var(--border-width) solid var(--border);
+    font-family: $mainFont;
+    font-size: var(--font-md);
+    font-weight: 600;
+    text-align: center;
+    color: var(--text);
+    outline: none;
+    transition:
+      background-color 150ms,
+      border-color 150ms;
   }
 
   .inventory-control-input {
-    transition: 200ms;
-    padding: 16px 8px;
-    border-radius: 2.5%;
-    font-family: $mainFont;
-    font-size: 16px;
-    text-align: center;
-    outline: none;
-    border: none;
-    color: #fff;
-    background-color: $secondaryColor;
-    &:focus-within {
-      background-color: $secondaryColorDark;
+    background-color: var(--well);
+    &:focus {
+      border-color: var(--accent);
     }
   }
 
   .inventory-control-button {
-    font-size: 14px;
-    color: #fff;
-    background-color: $secondaryColor;
-    transition: 200ms;
-    padding: 12px 8px;
-    border-radius: 2.5%;
-    border: none;
-    text-transform: uppercase;
-    font-family: $mainFont;
-    width: 100%;
-    font-weight: 500;
+    background-color: var(--surface);
+    cursor: pointer;
     &:hover {
-      background-color: $secondaryColorDark;
+      background-color: var(--hover);
+      border-color: var(--border-strong);
+    }
+    &.primary {
+      background-color: var(--accent);
+      border-color: transparent;
+      color: var(--on-accent);
+      &:hover {
+        background-color: var(--accent-soft);
+      }
+    }
+    &.is-over {
+      background-color: var(--accent);
+      border-color: transparent;
+      color: var(--on-accent);
+    }
+    &.primary.is-over {
+      background-color: var(--accent-soft);
     }
   }
 }
 
+// useful controls window
 .useful-controls-dialog {
-  background-color: $mainColor;
+  @include panel;
   position: absolute;
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  color: $textColor;
-  width: 450px;
+  box-sizing: border-box;
+  width: max(440px, 44vh);
   display: flex;
   flex-direction: column;
-  padding: 16px;
-  border-radius: 4px;
-  gap: 16px;
+  color: var(--text);
+  outline: none;
+  overflow: hidden;
 }
 
 .useful-controls-dialog-overlay {
@@ -203,23 +235,28 @@ body.inv-dragging {
 
 .useful-controls-dialog-title {
   display: flex;
-  width: 100%;
   justify-content: space-between;
   align-items: center;
-  font-size: 18px;
+  padding: 14px 16px;
+  background-color: var(--band);
+  color: var(--heading);
+  border-bottom: var(--border-width) solid var(--border);
+  font-size: var(--font-lg);
+  font-weight: 600;
 }
 
 .useful-controls-dialog-close {
-  width: 25px;
-  height: 25px;
-  padding: 6px;
+  width: 26px;
+  height: 26px;
   display: flex;
   justify-content: center;
   align-items: center;
-  border-radius: 4px;
-  fill: $textColor;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  fill: var(--text-muted);
   &:hover {
-    background-color: $secondaryColorHighlight;
+    background-color: var(--hover);
+    fill: var(--text);
     cursor: pointer;
   }
 }
@@ -227,58 +264,104 @@ body.inv-dragging {
 .useful-controls-content-wrapper {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  padding: 6px 16px 14px;
 }
 
-.divider {
-  width: 100%;
-  height: 1px;
-  background-color: rgba(255, 255, 255, 0.12);
+.useful-controls-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 24px;
+  padding: 11px 0;
+  p {
+    font-size: var(--font-md);
+    line-height: 1.4;
+    color: var(--text-muted);
+  }
+  kbd {
+    @include key-cap;
+    flex-shrink: 0;
+    padding: 6px 8px;
+  }
+  & + & {
+    border-top: var(--border-width) solid var(--border);
+  }
 }
 
 .useful-controls-button {
-  position: absolute !important;
+  @include panel(var(--band));
+  position: absolute;
   bottom: 25px;
   right: 25px;
-  transition: 200ms !important;
-  border: none;
-  color: white;
-  width: 52px;
-  height: 52px;
+  width: 44px;
+  height: 44px;
   display: flex;
   justify-content: center;
   align-items: center;
-  fill: white;
-  border-radius: 5% !important;
-  background-color: $secondaryColor !important;
+  font-size: 10px;
+  fill: var(--text-muted);
+  transition:
+    background-color 150ms,
+    fill 150ms;
   &:hover {
-    background-color: $secondaryColorDark !important;
+    background-color: var(--hover);
+    fill: var(--text);
     cursor: pointer;
   }
 }
 
-.useful-controls-exit-button {
-  position: absolute !important;
-  right: 8px;
-  top: 8px;
-  border-radius: 2.5% !important;
-  color: grey !important;
-}
-
-// Dialog is used fro useful controls window
-
 // inventory grids
 .inventory-grid-wrapper {
+  @include panel(var(--band));
   display: flex;
   flex-direction: column;
-  gap: calc($gridGap * 2);
+  gap: 1vh;
+  padding: 1.2vh;
 }
+
 .inventory-grid-header-wrapper {
   display: flex;
   flex-direction: row;
   justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  height: max(26px, 2.8vh);
+  // the label must not widen the panel past the slot grid
+  width: $gridCols * $gridSize + ($gridCols - 1) * $gridGap;
+}
+
+.inventory-grid-title {
+  color: var(--heading);
+  padding-left: 2px;
+  font-size: var(--font-lg);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.inventory-weight-chip {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 7px;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 0 10px;
+  background-color: var(--surface);
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text-muted);
   p {
-    font-size: 16px;
+    font-size: var(--font-sm);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--text);
+  }
+  span {
+    font-weight: 500;
+    color: var(--text-dim);
   }
 }
 
@@ -286,57 +369,64 @@ body.inv-dragging {
   display: grid;
   height: $containerSize;
   grid-template-columns: repeat($gridCols, $gridSize);
-  grid-auto-rows: $gridSize + 0.22vh;
+  grid-auto-rows: $rowSize;
   gap: $gridGap;
   overflow-y: scroll;
+  border-radius: var(--radius);
 }
 
 // inventory slots
 .inventory-slot {
-  background-color: $secondaryColor;
+  box-sizing: border-box;
+  background-color: var(--well);
   background-repeat: no-repeat;
-  background-position: center;
-  border-radius: 2.5%;
+  background-position: center 46%;
+  background-size: 5.8vh;
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius);
   image-rendering: -webkit-optimize-contrast;
   position: relative;
-  background-size: 7vh;
-  color: $textColor;
-  border-color: rgba(0, 0, 0, 0.2);
-  border-style: inset;
-  border-width: 1px;
-}
+  color: var(--text);
+  overflow: hidden;
+  transition:
+    background-color 120ms,
+    border-color 120ms;
 
-.inventory-slot-label-box {
-  background-color: $mainColor;
-  color: $textColor;
-  text-align: center;
-  border-bottom-left-radius: 0.25vh;
-  border-bottom-right-radius: 0.25vh;
-  border-top-color: rgba(0, 0, 0, 0.2);
-  border-top-style: inset;
-  border-top-width: 1px;
+  &.has-item {
+    background-color: var(--surface);
+    &:hover {
+      background-color: var(--hover);
+      border-color: var(--border-strong);
+    }
+  }
+
+  &.is-over,
+  &.is-over:hover {
+    background-color: var(--hover);
+    border-color: var(--accent);
+  }
 }
 
 .inventory-slot-label-text {
-  text-transform: uppercase;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  padding: 2px 3px;
-  font-weight: 400;
+  text-align: center;
+  padding: 0.3vh 0.7vh 0.6vh;
+  font-weight: 500;
   font-family: $mainFont;
-  font-size: 12px;
+  font-size: var(--font-sm);
 }
 
 .inventory-slot-number {
-  background-color: white;
-  color: black;
-  height: 12px;
-  border-top-left-radius: 0.25vh;
-  border-bottom-right-radius: 0.25vh;
-  padding: 3px;
-  font-size: 12px;
-  font-family: $mainFont;
+  @include key-cap;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  box-sizing: border-box;
+  min-width: max(16px, 1.8vh);
+  height: max(16px, 1.8vh);
+  margin: 0.5vh 0 0 0.5vh;
 }
 
 .item-slot-wrapper {
@@ -344,9 +434,6 @@ body.inv-dragging {
   flex-direction: column;
   justify-content: space-between;
   height: 100%;
-  p {
-    font-size: 12px;
-  }
 }
 
 .item-slot-header-wrapper {
@@ -355,62 +442,65 @@ body.inv-dragging {
   justify-content: flex-end;
 }
 
-.item-hotslot-header-wrapper {
-  @extend .item-slot-header-wrapper;
-  justify-content: space-between !important;
+.item-hotslot-header-wrapper,
+.hotbar-slot-header-wrapper {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
 }
 
 .item-slot-info-wrapper {
   display: flex;
   flex-direction: row;
-  align-self: flex-end;
-  padding: 3px;
-  gap: 3px;
-  p {
-    font-size: 12px;
-  }
-}
-
-.item-slot-currency-wrapper {
-  display: flex;
-  flex-direction: row;
-  justify-content: flex-end;
   align-items: center;
-  padding-right: 3px;
+  height: max(16px, 1.8vh);
+  padding: 0.5vh 0.7vh 0 0;
+  gap: 4px;
   p {
-    font-size: 14px;
-    text-shadow: 0.1vh 0.1vh 0 rgba(0, 0, 0, 0.7);
+    font-size: var(--font-xs);
+    font-weight: 500;
+    color: var(--text-muted);
+  }
+  .item-slot-count {
+    font-weight: 600;
+    color: var(--text);
   }
 }
 
+.item-slot-currency-wrapper,
 .item-slot-price-wrapper {
   display: flex;
   flex-direction: row;
-  justify-content: flex-end;
-  padding-right: 3px;
+  align-items: center;
+  gap: 3px;
+  // chip, so the price stays readable over the item image
+  width: fit-content;
+  margin: 0 auto;
+  padding: 0.2vh 0.7vh;
+  background-color: var(--well);
+  border: var(--border-width) solid var(--border-strong);
+  border-radius: var(--radius-sm);
   p {
-    font-size: 14px;
-    text-shadow: 0.1vh 0.1vh 0 rgba(0, 0, 0, 0.7);
+    font-size: var(--font-xs);
+    font-weight: 600;
   }
 }
 
+// item tooltip
 .tooltip-wrapper {
+  @include panel;
   pointer-events: none;
   display: flex;
-  background-color: $mainColor;
-  width: 200px;
-  padding: 8px;
   flex-direction: column;
-  min-width: 200px;
-  color: $textColor;
-  font-family: $mainFont;
-  border-radius: 4px;
-  border-color: rgba(0, 0, 0, 0.2);
-  border-style: inset;
-  border-width: 1px;
+  gap: 6px;
+  box-sizing: border-box;
+  width: max(230px, 23vh);
+  padding: 12px;
+  color: var(--text);
   p {
-    font-size: 12px;
-    font-weight: 400;
+    font-size: var(--font-sm);
+    line-height: 1.45;
+    overflow-wrap: anywhere;
   }
 }
 
@@ -419,9 +509,45 @@ body.inv-dragging {
   flex-direction: row;
   justify-content: space-between;
   align-items: center;
+  gap: 10px;
   p {
-    font-size: 15px;
-    font-weight: 400;
+    font-size: var(--font-md);
+    font-weight: 600;
+    color: var(--heading);
+  }
+  .tooltip-crafting-duration p {
+    color: inherit;
+  }
+  .tooltip-type {
+    padding: 2px 7px;
+    background-color: var(--elevated);
+    border-radius: var(--radius-sm);
+    font-size: var(--font-xs);
+    font-weight: 500;
+    color: var(--text-muted);
+  }
+}
+
+.tooltip-description {
+  color: var(--text-muted);
+}
+
+.tooltip-markdown > p {
+  margin: 0;
+}
+
+.tooltip-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  p:first-child {
+    flex-shrink: 0;
+    max-width: 50%;
+    color: var(--text-dim);
+  }
+  p:last-child {
+    font-weight: 500;
+    text-align: right;
   }
 }
 
@@ -429,27 +555,34 @@ body.inv-dragging {
   display: flex;
   flex-direction: row;
   align-items: center;
-  justify-content: center;
-  svg {
-    padding-right: 3px;
-  }
+  gap: 4px;
+  flex-shrink: 0;
+  color: var(--text-muted);
   p {
-    font-size: 14px;
+    font-size: var(--font-sm);
+    font-weight: 500;
   }
 }
 
 .tooltip-ingredients {
-  padding-top: 5px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 
 .tooltip-ingredient {
   display: flex;
   flex-direction: row;
   align-items: center;
+  gap: 8px;
   img {
+    box-sizing: border-box;
     width: 28px;
     height: 28px;
-    padding-right: 5px;
+    padding: 3px;
+    background-color: var(--well);
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--radius-sm);
   }
 }
 
@@ -457,7 +590,7 @@ body.inv-dragging {
 .hotbar-container {
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: $gridGap;
   justify-content: center;
   width: 100%;
   position: absolute;
@@ -470,60 +603,50 @@ body.inv-dragging {
   height: $gridSize;
 }
 
-.hotbar-slot-header-wrapper {
-  display: flex;
-  flex-direction: row;
-  justify-content: space-between;
-}
-
 // item notifications
-
 .item-notification-container {
   display: flex;
   overflow-x: scroll;
   flex-wrap: nowrap;
-  gap: 2px;
+  gap: $gridGap;
   position: absolute;
   bottom: 20vh;
   left: 50%;
   width: 100%;
-  margin-left: calc(50% - calc($gridSize/2));
+  margin-left: calc(50% - calc($gridSize / 2));
   transform: translate(-50%);
 }
 
 .item-notification-action-box {
-  width: 100%;
-  color: $textColor;
-  background-color: $secondaryColor;
-  text-transform: uppercase;
   text-align: center;
-  border-top-left-radius: 0.25vh;
-  border-top-right-radius: 0.25vh;
-  font-family: $mainFont;
+  color: var(--text-muted);
   p {
-    font-size: 11px;
-    padding: 2px;
+    font-size: var(--font-xs);
     font-weight: 600;
+    padding: 0.6vh 0.5vh 0;
   }
 }
 
 .item-notification-item-box {
   @extend .inventory-slot;
+  flex-shrink: 0;
   height: $gridSize;
   width: $gridSize;
 }
 
 .durability-bar {
-  background: rgba(0, 0, 0, 0.5);
+  background: var(--elevated);
   height: 3px;
+  margin: 0 0.8vh;
+  border-radius: 2px;
   overflow: hidden;
 }
 
 .weight-bar {
-  background: rgba(0, 0, 0, 0.4);
-  border: 1px inset rgba(0, 0, 0, 0.1);
-  height: 0.8vh;
-  border-radius: 5%;
+  background: var(--elevated);
+  width: max(44px, 5vh);
+  height: 4px;
+  border-radius: 2px;
   overflow: hidden;
 }
 

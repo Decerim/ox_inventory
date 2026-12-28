@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Inventory } from '../../typings';
 import WeightBar from '../utils/WeightBar';
+import WeightIcon from '../utils/icons/WeightIcon';
 import InventorySlot from './InventorySlot';
 import { getTotalWeight } from '../../helpers';
 import { useAppSelector } from '../../store';
@@ -26,16 +27,18 @@ const InventoryGrid: React.FC<{ inventory: Inventory }> = ({ inventory }) => {
   return (
     <>
       <div className="inventory-grid-wrapper" style={{ pointerEvents: isBusy ? 'none' : 'auto' }}>
-        <div>
-          <div className="inventory-grid-header-wrapper">
-            <p>{inventory.label}</p>
-            {inventory.maxWeight && (
+        <div className="inventory-grid-header-wrapper">
+          <p className="inventory-grid-title">{inventory.label}</p>
+          {inventory.maxWeight ? (
+            <div className="inventory-weight-chip">
+              <WeightIcon />
               <p>
-                {weight / 1000}/{inventory.maxWeight / 1000}kg
+                {weight / 1000}
+                <span>/{inventory.maxWeight / 1000}kg</span>
               </p>
-            )}
-          </div>
-          <WeightBar percent={inventory.maxWeight ? (weight / inventory.maxWeight) * 100 : 0} />
+              <WeightBar percent={(weight / inventory.maxWeight) * 100} />
+            </div>
+          ) : null}
         </div>
         <div className="inventory-grid-container" ref={containerRef}>
           <>

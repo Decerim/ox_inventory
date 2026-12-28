@@ -6,8 +6,11 @@ import { TouchBackend } from 'react-dnd-touch-backend';
 import { store } from './store';
 import App from './App';
 import './index.scss';
+import { applyTheme } from './theme';
 import { ItemNotificationsProvider } from './components/utils/ItemNotifications';
 import { isEnvBrowser } from './utils/misc';
+
+applyTheme();
 
 const root = document.getElementById('root');
 

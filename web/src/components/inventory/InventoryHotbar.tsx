@@ -29,7 +29,7 @@ const InventoryHotbar: React.FC = () => {
       <div className="hotbar-container">
         {items.map((item) => (
           <div
-            className="hotbar-item-slot"
+            className={`hotbar-item-slot${isSlotWithItem(item) ? ' has-item' : ''}`}
             style={{
               backgroundImage: item?.name ? `url(${getItemUrl(item as SlotWithItem)})` : 'none',
             }}
@@ -51,7 +51,7 @@ const InventoryHotbar: React.FC = () => {
                             })}g `
                         : ''}
                     </p>
-                    <p>{item.count ? item.count.toLocaleString('en-us') + `x` : ''}</p>
+                    <p className="item-slot-count">{item.count ? item.count.toLocaleString('en-us') + `x` : ''}</p>
                   </div>
                 </div>
                 <div>

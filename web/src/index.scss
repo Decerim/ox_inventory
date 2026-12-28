@@ -1,27 +1,5 @@
-// Theme tokens. Change these to re-skin the whole UI.
+// Colours, radii, borders, shadow and font come from theme.ts, which follows the lation_ui theme.
 :root {
-  --surface: #18191e; // panels, menus, dialogs
-  --card: #1e1f24; // filled slots
-  --well: #141518; // empty slots, inputs, progress tracks
-  --hover: #252630;
-  --elevated: #2a2b31; // chips and key caps
-  --border: rgba(255, 255, 255, 0.07);
-  --border-strong: rgba(255, 255, 255, 0.14);
-
-  --text: #f4f4f5;
-  --text-muted: #a1a1aa;
-  --text-dim: #7c7d87;
-
-  --accent: #3b82f6;
-  --success: #10b981;
-  --warning: #f59e0b;
-  --error: #ef4444;
-
-  --radius-lg: 12px;
-  --radius: 8px;
-  --radius-sm: 5px;
-  --shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
-
   // scale with resolution, but stay readable on small screens
   --font-xs: max(10px, 1.02vh);
   --font-sm: max(11px, 1.15vh);
@@ -29,12 +7,7 @@
   --font-lg: max(14px, 1.6vh);
 }
 
-$mainFont:
-  Inter,
-  -apple-system,
-  BlinkMacSystemFont,
-  'Segoe UI',
-  sans-serif;
+$mainFont: var(--font, 'Inter', sans-serif);
 
 $gridCols: 5;
 $gridRows: 5;
@@ -43,9 +16,9 @@ $gridGap: 0.5vh;
 $rowSize: $gridSize + 0.22vh;
 $containerSize: $gridRows * $rowSize + ($gridRows - 1) * $gridGap;
 
-@mixin panel {
-  background-color: var(--surface);
-  border: 1px solid var(--border);
+@mixin panel($background: var(--popup)) {
+  background-color: $background;
+  border: var(--border-width) solid var(--border);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow);
 }
@@ -53,7 +26,7 @@ $containerSize: $gridRows * $rowSize + ($gridRows - 1) * $gridGap;
 @mixin key-cap {
   background-color: var(--elevated);
   color: var(--text);
-  border: 1px solid var(--border-strong);
+  border: var(--border-width) solid var(--border-strong);
   border-radius: var(--radius-sm);
   font-family: $mainFont;
   font-size: var(--font-xs);
@@ -175,7 +148,7 @@ body.inv-dragging {
 
 // amount, use, give, close
 .inventory-control {
-  @include panel;
+  @include panel(var(--band));
   display: flex;
   padding: 1vh;
 
@@ -195,7 +168,7 @@ body.inv-dragging {
     height: max(34px, 4.2vh);
     padding: 0 8px;
     border-radius: var(--radius);
-    border: 1px solid var(--border);
+    border: var(--border-width) solid var(--border);
     font-family: $mainFont;
     font-size: var(--font-md);
     font-weight: 600;
@@ -215,24 +188,27 @@ body.inv-dragging {
   }
 
   .inventory-control-button {
-    background-color: var(--card);
+    background-color: var(--surface);
     cursor: pointer;
     &:hover {
       background-color: var(--hover);
       border-color: var(--border-strong);
     }
     &.primary {
-      background-color: var(--text);
+      background-color: var(--accent);
       border-color: transparent;
-      color: #111114;
+      color: var(--on-accent);
       &:hover {
-        background-color: #dcdce0;
+        background-color: var(--accent-soft);
       }
     }
     &.is-over {
       background-color: var(--accent);
       border-color: transparent;
-      color: #fff;
+      color: var(--on-accent);
+    }
+    &.primary.is-over {
+      background-color: var(--accent-soft);
     }
   }
 }
@@ -262,7 +238,9 @@ body.inv-dragging {
   justify-content: space-between;
   align-items: center;
   padding: 14px 16px;
-  border-bottom: 1px solid var(--border);
+  background-color: var(--band);
+  color: var(--heading);
+  border-bottom: var(--border-width) solid var(--border);
   font-size: var(--font-lg);
   font-weight: 600;
 }
@@ -306,12 +284,12 @@ body.inv-dragging {
     padding: 6px 8px;
   }
   & + & {
-    border-top: 1px solid var(--border);
+    border-top: var(--border-width) solid var(--border);
   }
 }
 
 .useful-controls-button {
-  @include panel;
+  @include panel(var(--band));
   position: absolute;
   bottom: 25px;
   right: 25px;
@@ -334,7 +312,7 @@ body.inv-dragging {
 
 // inventory grids
 .inventory-grid-wrapper {
-  @include panel;
+  @include panel(var(--band));
   display: flex;
   flex-direction: column;
   gap: 1vh;
@@ -353,6 +331,7 @@ body.inv-dragging {
 }
 
 .inventory-grid-title {
+  color: var(--heading);
   padding-left: 2px;
   font-size: var(--font-lg);
   font-weight: 600;
@@ -370,8 +349,8 @@ body.inv-dragging {
   height: 100%;
   box-sizing: border-box;
   padding: 0 10px;
-  background-color: var(--card);
-  border: 1px solid var(--border);
+  background-color: var(--surface);
+  border: var(--border-width) solid var(--border);
   border-radius: var(--radius);
   color: var(--text-muted);
   p {
@@ -403,7 +382,7 @@ body.inv-dragging {
   background-repeat: no-repeat;
   background-position: center 46%;
   background-size: 5.8vh;
-  border: 1px solid var(--border);
+  border: var(--border-width) solid var(--border);
   border-radius: var(--radius);
   image-rendering: -webkit-optimize-contrast;
   position: relative;
@@ -414,7 +393,7 @@ body.inv-dragging {
     border-color 120ms;
 
   &.has-item {
-    background-color: var(--card);
+    background-color: var(--surface);
     &:hover {
       background-color: var(--hover);
       border-color: var(--border-strong);
@@ -499,7 +478,7 @@ body.inv-dragging {
   margin: 0 auto;
   padding: 0.2vh 0.7vh;
   background-color: var(--well);
-  border: 1px solid var(--border-strong);
+  border: var(--border-width) solid var(--border-strong);
   border-radius: var(--radius-sm);
   p {
     font-size: var(--font-xs);
@@ -534,6 +513,10 @@ body.inv-dragging {
   p {
     font-size: var(--font-md);
     font-weight: 600;
+    color: var(--heading);
+  }
+  .tooltip-crafting-duration p {
+    color: inherit;
   }
   .tooltip-type {
     padding: 2px 7px;
@@ -598,7 +581,7 @@ body.inv-dragging {
     height: 28px;
     padding: 3px;
     background-color: var(--well);
-    border: 1px solid var(--border);
+    border: var(--border-width) solid var(--border);
     border-radius: var(--radius-sm);
   }
 }

@@ -3,7 +3,7 @@ import React from 'react';
 const getColor = (percent: number, durability?: boolean) => {
   if (durability) return percent > 50 ? 'var(--success)' : percent > 20 ? 'var(--warning)' : 'var(--error)';
 
-  return percent < 75 ? 'var(--text)' : percent < 95 ? 'var(--warning)' : 'var(--error)';
+  return percent < 75 ? 'var(--accent)' : percent < 95 ? 'var(--warning)' : 'var(--error)';
 };
 
 const WeightBar: React.FC<{ percent: number; durability?: boolean }> = ({ percent, durability }) => {

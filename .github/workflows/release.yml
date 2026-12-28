@@ -1,29 +1,34 @@
 name: Create release
 
+# Merging a pull request releases the next patch version, e.g. v2.49.0 -> v2.49.1.
+# For any other version, publish a release (or push a tag) with that version.
 on:
+  pull_request:
+    types: [closed]
+    branches: [main]
+    paths-ignore:
+      - ".github/**"
+      - "**.md"
   push:
     tags:
       - "v*.*.*"
   workflow_dispatch:
     inputs:
       tag:
-        description: Release to build from the default branch, e.g. v2.49.0
-        required: true
+        description: Version to release, e.g. v2.49.0. Leave empty for the next patch version.
+        required: false
 
 permissions:
   contents: write
 
-env:
-  TAG: ${{ inputs.tag || github.ref_name }}
-
 jobs:
   create-release:
-    if: github.actor_id != 278903378
+    if: github.actor_id != 278903378 && (github.event_name != 'pull_request' || github.event.pull_request.merged)
     runs-on: ubuntu-latest
+    # One release at a time, so that two can't pick the same version
+    concurrency:
+      group: release
     steps:
-      - name: Validate tag
-        run: '[[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+[0-9A-Za-z.-]*$ ]]'
-
       - name: Install zip
         run: sudo apt install zip
 
@@ -37,6 +42,23 @@ jobs:
         with:
           fetch-depth: 0
           ref: ${{ github.event.repository.default_branch }}
+
+      - name: Choose version
+        run: |
+          if [[ -z "$TAG" ]]; then
+            latest=$(git tag --list 'v*' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1)
+            IFS=. read -r major minor patch <<< "${latest#v}"
+            TAG="v$major.$minor.$((patch + 1))"
+          fi
+
+          if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+[0-9A-Za-z.-]*$ ]]; then
+            echo "::error::'$TAG' is not a valid version, it should look like v2.49.0"
+            exit 1
+          fi
+
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
+        env:
+          TAG: ${{ github.event_name == 'push' && github.ref_name || inputs.tag }}
 
       - name: Bump manifest version
         run: bun run .github/actions/bump-manifest-version.js
@@ -75,7 +97,7 @@ jobs:
           if gh release view "$TAG" > /dev/null 2>&1; then
             gh release upload "$TAG" ox_inventory.zip --clobber
           else
-            gh release create "$TAG" ox_inventory.zip --title "$TAG" --generate-notes
+            gh release create "$TAG" ox_inventory.zip --target "$(git rev-parse HEAD)" --title "$TAG" --generate-notes
           fi
         env:
           GH_TOKEN: ${{ github.token }}

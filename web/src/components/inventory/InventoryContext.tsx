@@ -1,5 +1,6 @@
 import { onUse } from '../../dnd/onUse';
 import { onGive } from '../../dnd/onGive';
+import { afterMovesWithItem } from '../../dnd/moveQueue';
 import { onDrop } from '../../dnd/onDrop';
 import { Items } from '../../store/items';
 import { fetchNui } from '../../utils/fetchNui';
@@ -53,16 +54,16 @@ const InventoryContext: React.FC = () => {
         isSlotWithItem(item) && onDrop({ item: item, inventory: 'player' });
         break;
       case 'remove':
-        fetchNui('removeComponent', { component: data?.component, slot: data?.slot });
+        afterMovesWithItem(item, () => fetchNui('removeComponent', { component: data?.component, slot: data?.slot }));
         break;
       case 'removeAmmo':
-        fetchNui('removeAmmo', item.slot);
+        afterMovesWithItem(item, () => fetchNui('removeAmmo', item.slot));
         break;
       case 'copy':
         setClipboard(data.serial || '');
         break;
       case 'custom':
-        fetchNui('useButton', { id: (data?.id || 0) + 1, slot: item.slot });
+        afterMovesWithItem(item, () => fetchNui('useButton', { id: (data?.id || 0) + 1, slot: item.slot }));
         break;
     }
   };

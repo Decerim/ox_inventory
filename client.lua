@@ -101,6 +101,19 @@ local defaultInventory = {
 
 local currentInventory = defaultInventory
 
+---The player's side of the inventory as it was last opened, used to display it before the server responds.
+---@type OpenInventory?
+local lastPlayerInventory
+
+---True while a move is being handled by the server.
+local swapActive = false
+
+---True while the inventory is closing, but the UI may still be sending moves made before that.
+local finishingMoves = false
+
+---Set by the UI once it has closed and has no moves left to send.
+local uiClosed = false
+
 local function closeTrunk()
 	if currentInventory.type == 'trunk' then
 		local coords = GetEntityCoords(playerPed, true)
@@ -251,7 +264,31 @@ function client.openInventory(inv, data)
             end
         end
 
+        -- Nothing but the player's own inventory is opening, which is already known, so display it while waiting for the server.
+        -- Other inventories may be denied, and shouldn't appear until access is confirmed.
+        local preview = not inv and invOpen == false and lastPlayerInventory
+
+        if preview then
+            preview.items = PlayerData.inventory
+            preview.groups = PlayerData.groups
+            preview.weight = PlayerData.weight
+            preview.maxWeight = PlayerData.maxWeight
+
+            SendNUIMessage({
+                action = 'setupInventory',
+                data = {
+                    leftInventory = preview,
+                    rightInventory = defaultInventory,
+                    preview = true
+                }
+            })
+        end
+
         left, right, accessError = lib.callback.await('ox_inventory:openInventory', false, inv, data)
+
+        if preview and (accessError or not left) and not invOpen then
+            SendNUIMessage({ action = 'closeInventory' })
+        end
     end
 
     if accessError then
@@ -290,6 +327,7 @@ function client.openInventory(inv, data)
     currentInventory = right or defaultInventory
     left.items = PlayerData.inventory
     left.groups = PlayerData.groups
+    lastPlayerInventory = left
 
     SendNUIMessage({
         action = 'setupInventory',
@@ -782,7 +820,7 @@ local function registerCommands()
 		defaultKey = client.keys[1],
 		onPressed = function()
 			if invOpen then
-				return client.closeInventory()
+				return client.closeInventory(true)
 			end
 
 			local canOpenGlovebox = (not client.gloveboxseatrestriction and cache.vehicle) or (cache.vehicle and (cache.seat == -1 or cache.seat == 0))
@@ -814,7 +852,7 @@ local function registerCommands()
             end
 
 			if invOpen then
-				return client.closeInventory()
+				return client.closeInventory(true)
 			end
 
 			if invBusy or not canOpenInventory() then
@@ -894,7 +932,8 @@ local function registerCommands()
 	registerCommands = nil
 end
 
-function client.closeInventory()
+---@param finishMoves boolean? allow moves which the player made before closing to finish
+function client.closeInventory(finishMoves)
 	if not client.interval then return end
 
 	if invOpen then
@@ -903,9 +942,26 @@ function client.closeInventory()
 		SetNuiFocusKeepInput(false)
 		Utils.blurOut()
 		closeTrunk()
+		uiClosed = false
+		finishingMoves = finishMoves or false
 		SendNUIMessage({ action = 'closeInventory' })
 		SetInterval(client.interval, 200)
-		Wait(200)
+
+		local startTime = GetGameTimer()
+		local timeout = startTime + 200
+
+		-- Usually takes a few frames, or longer if there are moves to finish.
+		-- The timeout is for custom interfaces, which may not report that they have closed.
+		while not uiClosed do
+			Wait(0)
+
+			local time = GetGameTimer()
+
+			if finishingMoves and swapActive then timeout = time + 200 end
+			if time > timeout or time > startTime + 2000 then break end
+		end
+
+		finishingMoves = false
 
 		if invOpen ~= nil then return end
 
@@ -917,8 +973,8 @@ function client.closeInventory()
 	end
 end
 
-RegisterNetEvent('ox_inventory:closeInventory', client.closeInventory)
-exports('closeInventory', client.closeInventory)
+RegisterNetEvent('ox_inventory:closeInventory', function() client.closeInventory() end)
+exports('closeInventory', function() client.closeInventory() end)
 
 ---@param data updateSlot[]
 ---@param weight number
@@ -1207,6 +1263,8 @@ end)
 
 RegisterNetEvent('ox_inventory:setPlayerInventory', function(currentDrops, inventory, weight, player)
 	if source == '' then return end
+
+	lastPlayerInventory = nil
 
     ---@class PlayerData
     ---@field inventory table<number, SlotWithItem?>
@@ -1789,7 +1847,12 @@ RegisterNUICallback('useButton', function(data, cb)
 end)
 
 RegisterNUICallback('exit', function(_, cb)
-	client.closeInventory()
+	client.closeInventory(true)
+	cb(1)
+end)
+
+RegisterNUICallback('closed', function(_, cb)
+	uiClosed = true
 	cb(1)
 end)
 
@@ -1811,11 +1874,9 @@ lib.callback.register('ox_inventory:startCrafting', function(id, recipe)
 	})
 end)
 
-local swapActive = false
-
 ---Synchronise and validate all item movement between the NUI and server.
 RegisterNUICallback('swapItems', function(data, cb)
-    if swapActive or not invOpen or invBusy or usingItem then return cb(false) end
+    if swapActive or not (invOpen or finishingMoves) or invBusy or usingItem then return cb(false) end
 
     swapActive = true
 
@@ -1836,7 +1897,10 @@ RegisterNUICallback('swapItems', function(data, cb)
 				local retval, hit, endCoords = GetShapeTestResult(handle)
 
 				if retval ~= 1 then
-					if not hit then return end
+					if not hit then
+						swapActive = false
+						return cb(false)
+					end
 
 					data.coords = vec3(endCoords.x, endCoords.y, endCoords.z + 1.0)
 

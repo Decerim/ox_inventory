@@ -1,29 +1,32 @@
-import { createSlice, current, isFulfilled, isPending, isRejected, PayloadAction } from '@reduxjs/toolkit';
+import { createSlice, isFulfilled, isPending, isRejected, PayloadAction } from '@reduxjs/toolkit';
 import type { RootState } from '.';
 import {
-  moveSlotsReducer,
+  confirmMoveReducer,
+  queueMoveReducer,
   refreshSlotsReducer,
+  rejectMoveReducer,
+  sendMoveReducer,
   setupInventoryReducer,
-  stackSlotsReducer,
-  swapSlotsReducer,
 } from '../reducers';
-import { State } from '../typings';
+import { withPendingMoves } from '../helpers/moves';
+import { Inventory, State } from '../typings';
+
+const emptyInventory: Inventory = {
+  id: '',
+  type: '',
+  slots: 0,
+  maxWeight: 0,
+  items: [],
+};
 
 const initialState: State = {
-  leftInventory: {
-    id: '',
-    type: '',
-    slots: 0,
-    maxWeight: 0,
-    items: [],
+  leftInventory: emptyInventory,
+  rightInventory: emptyInventory,
+  confirmed: {
+    leftInventory: emptyInventory,
+    rightInventory: emptyInventory,
   },
-  rightInventory: {
-    id: '',
-    type: '',
-    slots: 0,
-    maxWeight: 0,
-    items: [],
-  },
+  pendingMoves: [],
   additionalMetadata: new Array(),
   itemAmount: 0,
   shiftPressed: false,
@@ -34,11 +37,12 @@ export const inventorySlice = createSlice({
   name: 'inventory',
   initialState,
   reducers: {
-    stackSlots: stackSlotsReducer,
-    swapSlots: swapSlotsReducer,
     setupInventory: setupInventoryReducer,
-    moveSlots: moveSlotsReducer,
     refreshSlots: refreshSlotsReducer,
+    queueMove: queueMoveReducer,
+    sendMove: sendMoveReducer,
+    confirmMove: confirmMoveReducer,
+    rejectMove: rejectMoveReducer,
     setAdditionalMetadata: (state, action: PayloadAction<Array<{ metadata: string; value: string }>>) => {
       const metadata = [];
 
@@ -55,31 +59,25 @@ export const inventorySlice = createSlice({
     setShiftPressed: (state, action: PayloadAction<boolean>) => {
       state.shiftPressed = action.payload;
     },
-    setContainerWeight: (state, action: PayloadAction<number>) => {
-      const container = state.leftInventory.items.find((item) => item.metadata?.container === state.rightInventory.id);
+    setContainerWeight: withPendingMoves<number>(({ confirmed }, action) => {
+      const container = confirmed.leftInventory.items.find(
+        (item) => item.metadata?.container === confirmed.rightInventory.id
+      );
 
       if (!container) return;
 
       container.weight = action.payload;
-    },
+    }),
   },
   extraReducers: (builder) => {
+    // Buying and crafting wait for the server; moving items goes through the move queue instead.
     builder.addMatcher(isPending, (state) => {
       state.isBusy = true;
-
-      state.history = {
-        leftInventory: current(state.leftInventory),
-        rightInventory: current(state.rightInventory),
-      };
     });
     builder.addMatcher(isFulfilled, (state) => {
       state.isBusy = false;
     });
     builder.addMatcher(isRejected, (state) => {
-      if (state.history && state.history.leftInventory && state.history.rightInventory) {
-        state.leftInventory = state.history.leftInventory;
-        state.rightInventory = state.history.rightInventory;
-      }
       state.isBusy = false;
     });
   },
@@ -90,10 +88,11 @@ export const {
   setItemAmount,
   setShiftPressed,
   setupInventory,
-  swapSlots,
-  moveSlots,
-  stackSlots,
   refreshSlots,
+  queueMove,
+  sendMove,
+  confirmMove,
+  rejectMove,
   setContainerWeight,
 } = inventorySlice.actions;
 export const selectLeftInventory = (state: RootState) => state.inventory.leftInventory;

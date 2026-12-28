@@ -12,6 +12,8 @@ import Tooltip from '../utils/Tooltip';
 import { closeTooltip } from '../../store/tooltip';
 import InventoryContext from './InventoryContext';
 import { closeContextMenu } from '../../store/contextMenu';
+import { finishMoves } from '../../dnd/moveQueue';
+import { fetchNui } from '../../utils/fetchNui';
 import Fade from '../utils/transitions/Fade';
 
 const Inventory: React.FC = () => {
@@ -21,6 +23,8 @@ const Inventory: React.FC = () => {
   useNuiEvent<boolean>('setInventoryVisible', setInventoryVisible);
   useNuiEvent<false>('closeInventory', () => {
     setInventoryVisible(false);
+    // Let the client know once it can finish closing without losing any moves
+    finishMoves(() => fetchNui('closed'));
     dispatch(closeContextMenu());
     dispatch(closeTooltip());
   });
@@ -29,6 +33,7 @@ const Inventory: React.FC = () => {
   useNuiEvent<{
     leftInventory?: InventoryProps;
     rightInventory?: InventoryProps;
+    preview?: boolean;
   }>('setupInventory', (data) => {
     dispatch(setupInventory(data));
     !inventoryVisible && setInventoryVisible(true);

@@ -6,6 +6,7 @@ require 'modules.theme.client'
 
 local Utils = require 'modules.utils.client'
 local Weapon = require 'modules.weapon.client'
+local Hotbar = require 'modules.hotbar.client'
 local currentWeapon
 
 exports('getCurrentWeapon', function()
@@ -907,13 +908,26 @@ local function registerCommands()
 		end
 	})
 
+	local shiftedKeys = {}
+
 	lib.addKeybind({
 		name = 'hotbar',
 		description = locale('disable_hotbar'),
 		defaultKey = client.keys[3],
 		onPressed = function()
 			if EnableWeaponWheel or not invHotkeys or IsNuiFocused() or lib.progressActive() then return end
-			SendNUIMessage({ action = 'toggleHotbar' })
+
+			local keys
+
+			if Hotbar.IsShifted() then
+				keys = {}
+
+				for i = 1, 5 do
+					keys[i] = shiftedKeys[i]:getCurrentKey()
+				end
+			end
+
+			SendNUIMessage({ action = 'toggleHotbar', data = { keys = keys } })
 		end
 	})
 
@@ -923,7 +937,17 @@ local function registerCommands()
 			description = locale('use_hotbar', i),
 			defaultKey = tostring(i),
 			onPressed = function()
-				if invOpen or EnableWeaponWheel or not invHotkeys or IsNuiFocused() then return end
+				if invOpen or EnableWeaponWheel or not invHotkeys or IsNuiFocused() or not Hotbar.CanUseKey(false) then return end
+				useSlot(i)
+			end
+		})
+
+		shiftedKeys[i] = lib.addKeybind({
+			name = ('hotkeyshifted%s'):format(i),
+			description = locale('use_hotbar_shifted', i),
+			defaultKey = tostring((i + 5) % 10),
+			onPressed = function()
+				if invOpen or EnableWeaponWheel or not invHotkeys or IsNuiFocused() or not Hotbar.CanUseKey(true) then return end
 				useSlot(i)
 			end
 		})

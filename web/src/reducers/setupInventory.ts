@@ -1,56 +1,75 @@
-import { CaseReducer, PayloadAction } from '@reduxjs/toolkit';
+import { current } from '@reduxjs/toolkit';
+import { isEqual } from 'lodash-es';
 import { getItemData, itemDurability } from '../helpers';
+import { discardMove, settleSlot, withPendingMoves } from '../helpers/moves';
 import { Items } from '../store/items';
-import { Inventory, State } from '../typings';
+import { Inventory, InventoryType, Slot } from '../typings';
 
-export const setupInventoryReducer: CaseReducer<
-  State,
-  PayloadAction<{
-    leftInventory?: Inventory;
-    rightInventory?: Inventory;
-  }>
-> = (state, action) => {
-  const { leftInventory, rightInventory } = action.payload;
+/** Fills in empty slots, keeping the identity of unchanged slots so they don't re-render. */
+export const buildInventory = (inventory: Inventory, previous?: Inventory): Inventory => {
   const curTime = Math.floor(Date.now() / 1000);
+  const slots = new Map<number, Slot>();
 
-  if (leftInventory)
-    state.leftInventory = {
-      ...leftInventory,
-      items: Array.from(Array(leftInventory.slots), (_, index) => {
-        const item = Object.values(leftInventory.items).find((item) => item?.slot === index + 1) || {
-          slot: index + 1,
-        };
+  Object.values(inventory.items).forEach((item) => {
+    if (item && !slots.has(item.slot)) slots.set(item.slot, item);
+  });
 
-        if (!item.name) return item;
+  // Shop and crafting slots also depend on the player's groups and items, so they always need to update.
+  const reusable =
+    previous?.id === inventory.id &&
+    previous?.type === inventory.type &&
+    inventory.type !== InventoryType.SHOP &&
+    inventory.type !== InventoryType.CRAFTING
+      ? previous?.items
+      : undefined;
 
-        if (typeof Items[item.name] === 'undefined') {
-          getItemData(item.name);
-        }
+  return {
+    ...inventory,
+    items: Array.from(Array(inventory.slots), (_, index) => {
+      let item: Slot = slots.get(index + 1) || { slot: index + 1 };
 
-        item.durability = itemDurability(item.metadata, curTime);
-        return item;
-      }),
-    };
+      if (item.name) {
+        if (typeof Items[item.name] === 'undefined') getItemData(item.name);
 
-  if (rightInventory)
-    state.rightInventory = {
-      ...rightInventory,
-      items: Array.from(Array(rightInventory.slots), (_, index) => {
-        const item = Object.values(rightInventory.items).find((item) => item?.slot === index + 1) || {
-          slot: index + 1,
-        };
+        item = { ...item, durability: itemDurability(item.metadata, curTime) } as Slot;
+      }
 
-        if (!item.name) return item;
+      const existing = reusable?.[index];
 
-        if (typeof Items[item.name] === 'undefined') {
-          getItemData(item.name);
-        }
+      return existing && isEqual(existing, item) ? existing : item;
+    }),
+  };
+};
 
-        item.durability = itemDurability(item.metadata, curTime);
-        return item;
-      }),
-    };
+export const setupInventoryReducer = withPendingMoves<{
+  leftInventory?: Inventory;
+  rightInventory?: Inventory;
+  /** Shown while waiting for the server to open the inventory; can't be interacted with yet. */
+  preview?: boolean;
+}>((state, action) => {
+  const { leftInventory, rightInventory, preview } = action.payload;
+  const previous = current(state.confirmed);
+
+  if (leftInventory) state.confirmed.leftInventory = buildInventory(leftInventory, previous.leftInventory);
+
+  if (rightInventory) {
+    state.confirmed.rightInventory = buildInventory(rightInventory, previous.rightInventory);
+
+    const openedNewDrop =
+      previous.rightInventory.type === InventoryType.NEWDROP && rightInventory.type === InventoryType.DROP;
+
+    // Moves involving an inventory that is no longer open can't be made anymore.
+    if (previous.rightInventory.id !== rightInventory.id && !openedNewDrop) {
+      current(state.pendingMoves).forEach((move) => {
+        const refs = [move.from, move.to].filter(({ side }) => side === 'rightInventory');
+
+        if (!refs.length) return;
+
+        move.result ? refs.forEach((ref) => settleSlot(state, ref)) : discardMove(state, move.id);
+      });
+    }
+  }
 
   state.shiftPressed = false;
-  state.isBusy = false;
-};
+  state.isBusy = !!preview;
+});

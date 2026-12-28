@@ -1,4 +1,4 @@
-import React, { useCallback, useRef } from 'react';
+import React, { useCallback, useEffect, useRef } from 'react';
 import { DragSource, Inventory, InventoryType, Slot, SlotWithItem } from '../../typings';
 import { useDrag, useDragDropManager, useDrop } from 'react-dnd';
 import { useAppDispatch } from '../../store';
@@ -10,8 +10,6 @@ import { canCraftItem, canPurchaseItem, getItemUrl, isSlotWithItem } from '../..
 import { onUse } from '../../dnd/onUse';
 import { Locale } from '../../store/locale';
 import { onCraft } from '../../dnd/onCraft';
-import useNuiEvent from '../../hooks/useNuiEvent';
-import { ItemsPayload } from '../../reducers/refreshSlots';
 import { closeTooltip, openTooltip } from '../../store/tooltip';
 import { openContextMenu } from '../../store/contextMenu';
 import { useMergeRefs } from '@floating-ui/react';
@@ -85,18 +83,11 @@ const InventorySlot: React.ForwardRefRenderFunction<HTMLDivElement, SlotProps> =
     [inventoryType, item]
   );
 
-  useNuiEvent('refreshSlots', (data: { items?: ItemsPayload | ItemsPayload[] }) => {
-    if (!isDragging && !data.items) return;
-    if (!Array.isArray(data.items)) return;
-
-    const itemSlot = data.items.find(
-      (dataItem) => dataItem.item.slot === item.slot && dataItem.inventory === inventoryId
-    );
-
-    if (!itemSlot) return;
-
-    manager.dispatch({ type: 'dnd-core/END_DRAG' });
-  });
+  // Stop dragging if the item is no longer in this slot, e.g. another player took it
+  useEffect(() => {
+    if (isDragging && (manager.getMonitor().getItem() as DragSource | null)?.item.name !== item.name)
+      manager.dispatch({ type: 'dnd-core/END_DRAG' });
+  }, [isDragging, item.name, manager]);
 
   const connectRef = (element: HTMLDivElement | null) => {
     if (!element) return;
@@ -143,7 +134,7 @@ const InventorySlot: React.ForwardRefRenderFunction<HTMLDivElement, SlotProps> =
           onMouseEnter={() => {
             timerRef.current = window.setTimeout(() => {
               dispatch(openTooltip({ item, inventoryType }));
-            }, 500) as unknown as number;
+            }, 250) as unknown as number;
           }}
           onMouseLeave={() => {
             dispatch(closeTooltip());

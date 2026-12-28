@@ -1,5 +1,6 @@
 import { isSlotWithItem } from '../helpers';
 import { store } from '../store';
+import { afterMoves } from './moveQueue';
 import { DragSource, DropTarget } from '../typings';
 import { Items } from '../store/items';
 import { buyItem } from '../thunks/buyItem';
@@ -41,11 +42,13 @@ export const onBuy = (source: DragSource, target: DropTarget) => {
     count: count,
   };
 
-  store.dispatch(
-    buyItem({
-      ...data,
-      fromSlot: sourceSlot.slot,
-      toSlot: targetSlot.slot,
-    })
+  afterMoves(() =>
+    store.dispatch(
+      buyItem({
+        ...data,
+        fromSlot: sourceSlot.slot,
+        toSlot: targetSlot.slot,
+      })
+    )
   );
 };

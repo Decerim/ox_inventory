@@ -1,4 +1,5 @@
 import { store } from '../store';
+import { afterMoves } from './moveQueue';
 import { DragSource, DropTarget } from '../typings';
 import { isSlotWithItem } from '../helpers';
 import { Items } from '../store/items';
@@ -34,11 +35,13 @@ export const onCraft = (source: DragSource, target: DropTarget) => {
     count,
   };
 
-  store.dispatch(
-    craftItem({
-      ...data,
-      fromSlot: sourceSlot.slot,
-      toSlot: targetSlot.slot,
-    })
+  afterMoves(() =>
+    store.dispatch(
+      craftItem({
+        ...data,
+        fromSlot: sourceSlot.slot,
+        toSlot: targetSlot.slot,
+      })
+    )
   );
 };

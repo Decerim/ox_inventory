@@ -5,6 +5,8 @@ export enum InventoryType {
   SHOP = 'shop',
   CONTAINER = 'container',
   CRAFTING = 'crafting',
+  DROP = 'drop',
+  NEWDROP = 'newdrop',
 }
 
 export type Inventory = {

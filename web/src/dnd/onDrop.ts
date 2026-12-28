@@ -1,8 +1,7 @@
-import { canStack, findAvailableSlot, getTargetInventory, isSlotWithItem } from '../helpers';
-import { validateMove } from '../thunks/validateItems';
+import { findAvailableSlot, getTargetInventory } from '../helpers';
 import { store } from '../store';
 import { DragSource, DropTarget, InventoryType, SlotWithItem } from '../typings';
-import { moveSlots, stackSlots, swapSlots } from '../store/inventory';
+import { moveItem } from './moveQueue';
 import { Items } from '../store/items';
 
 export const onDrop = (source: DragSource, target?: DropTarget) => {
@@ -44,35 +43,17 @@ export const onDrop = (source: DragSource, target?: DropTarget) => {
         ? sourceSlot.count
         : state.itemAmount;
 
-  const data = {
-    fromSlot: sourceSlot,
-    toSlot: targetSlot,
-    fromType: sourceInventory.type,
-    toType: targetInventory.type,
-    count: count,
-  };
-
-  store.dispatch(
-    validateMove({
-      ...data,
-      fromSlot: sourceSlot.slot,
-      toSlot: targetSlot.slot,
-    })
+  moveItem(
+    {
+      side: sourceInventory === state.leftInventory ? 'leftInventory' : 'rightInventory',
+      slot: sourceSlot.slot,
+      name: sourceSlot.name,
+    },
+    {
+      side: targetInventory === state.leftInventory ? 'leftInventory' : 'rightInventory',
+      slot: targetSlot.slot,
+      name: targetSlot.name,
+    },
+    count
   );
-
-  isSlotWithItem(targetSlot, true)
-    ? sourceData.stack && canStack(sourceSlot, targetSlot)
-      ? store.dispatch(
-          stackSlots({
-            ...data,
-            toSlot: targetSlot,
-          })
-        )
-      : store.dispatch(
-          swapSlots({
-            ...data,
-            toSlot: targetSlot,
-          })
-        )
-    : store.dispatch(moveSlots(data));
 };

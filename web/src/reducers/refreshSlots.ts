@@ -1,10 +1,10 @@
-import { CaseReducer, PayloadAction } from '@reduxjs/toolkit';
 import { itemDurability } from '../helpers';
-import { inventorySlice } from '../store/inventory';
+import { settleSlot, withPendingMoves } from '../helpers/moves';
 import { Items } from '../store/items';
-import { InventoryType, Slot, State } from '../typings';
+import { InventorySide, InventoryType, Slot, State } from '../typings';
+import { buildInventory } from './setupInventory';
 
-export type ItemsPayload = { item: Slot; inventory?: InventoryType };
+export type ItemsPayload = { item: Slot; inventory?: string | number };
 
 interface Payload {
   items?: ItemsPayload | ItemsPayload[];
@@ -13,80 +13,52 @@ interface Payload {
   slotsData?: { inventoryId: string; slots: number };
 }
 
-export const refreshSlotsReducer: CaseReducer<State, PayloadAction<Payload>> = (state, action) => {
-  if (action.payload.items) {
-    if (!Array.isArray(action.payload.items)) action.payload.items = [action.payload.items];
+const getSideById = ({ confirmed }: State, id: string): InventorySide | null =>
+  id === confirmed.leftInventory.id ? 'leftInventory' : id === confirmed.rightInventory.id ? 'rightInventory' : null;
+
+export const refreshSlotsReducer = withPendingMoves<Payload>((state, action) => {
+  const { items, itemCount, weightData, slotsData } = action.payload;
+  const { confirmed } = state;
+
+  if (items) {
     const curTime = Math.floor(Date.now() / 1000);
 
-    Object.values(action.payload.items)
+    Object.values(Array.isArray(items) ? items : [items])
       .filter((data) => !!data)
-      .forEach((data) => {
-        const targetInventory = data.inventory
-          ? data.inventory !== InventoryType.PLAYER
-            ? state.rightInventory
-            : state.leftInventory
-          : state.leftInventory;
+      .forEach(({ item, inventory }) => {
+        // The player's slots are sent as "player", or with their id when the server rejects a move.
+        const side =
+          !inventory || inventory === InventoryType.PLAYER || inventory === confirmed.leftInventory.id
+            ? 'leftInventory'
+            : 'rightInventory';
 
-        data.item.durability = itemDurability(data.item.metadata, curTime);
-        targetInventory.items[data.item.slot - 1] = data.item;
+        confirmed[side].items[item.slot - 1] = {
+          ...item,
+          durability: itemDurability(item.metadata, curTime),
+        } as Slot;
+        settleSlot(state, { side, slot: item.slot });
       });
-
-    // Janky workaround to force a state rerender for crafting inventory to
-    // run canCraftItem checks
-    if (state.rightInventory.type === InventoryType.CRAFTING) {
-      state.rightInventory = { ...state.rightInventory };
-    }
   }
 
-  if (action.payload.itemCount) {
-    const items = Object.entries(action.payload.itemCount);
+  if (itemCount) {
+    Object.entries(itemCount).forEach(([name, count]) => {
+      const item = Items[name];
 
-    for (let i = 0; i < items.length; i++) {
-      const item = items[i][0];
-      const count = items[i][1];
-
-      if (Items[item]!) {
-        Items[item]!.count += count;
-      } else console.log(`Item data for ${item} is undefined`);
-    }
+      if (item) item.count += count;
+      else console.log(`Item data for ${name} is undefined`);
+    });
   }
 
   // Refresh maxWeight when SetMaxWeight is ran while an inventory is open
-  if (action.payload.weightData) {
-    const inventoryId = action.payload.weightData.inventoryId;
-    const inventoryMaxWeight = action.payload.weightData.maxWeight;
-    const inv =
-      inventoryId === state.leftInventory.id
-        ? 'leftInventory'
-        : inventoryId === state.rightInventory.id
-          ? 'rightInventory'
-          : null;
+  if (weightData) {
+    const side = getSideById(state, weightData.inventoryId);
 
-    if (!inv) return;
-
-    state[inv].maxWeight = inventoryMaxWeight;
+    if (side) confirmed[side].maxWeight = weightData.maxWeight;
   }
 
-  if (action.payload.slotsData) {
-    const { inventoryId } = action.payload.slotsData;
-    const { slots } = action.payload.slotsData;
+  if (slotsData) {
+    const side = getSideById(state, slotsData.inventoryId);
 
-    const inv =
-      inventoryId === state.leftInventory.id
-        ? 'leftInventory'
-        : inventoryId === state.rightInventory.id
-          ? 'rightInventory'
-          : null;
-
-    if (!inv) return;
-
-    state[inv].slots = slots;
-    inventorySlice.caseReducers.setupInventory(state, {
-      type: 'setupInventory',
-      payload: {
-        leftInventory: inv === 'leftInventory' ? state[inv] : undefined,
-        rightInventory: inv === 'rightInventory' ? state[inv] : undefined,
-      },
-    });
+    if (side) confirmed[side] = buildInventory({ ...confirmed[side], slots: slotsData.slots });
   }
-};
+});

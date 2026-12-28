@@ -4,15 +4,26 @@ on:
   push:
     tags:
       - "v*.*.*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release to build from the default branch, e.g. v2.49.0
+        required: true
 
 permissions:
   contents: write
+
+env:
+  TAG: ${{ inputs.tag || github.ref_name }}
 
 jobs:
   create-release:
     if: github.actor_id != 278903378
     runs-on: ubuntu-latest
     steps:
+      - name: Validate tag
+        run: '[[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+[0-9A-Za-z.-]*$ ]]'
+
       - name: Install zip
         run: sudo apt install zip
 
@@ -30,7 +41,7 @@ jobs:
       - name: Bump manifest version
         run: bun run .github/actions/bump-manifest-version.js
         env:
-          TGT_RELEASE_VERSION: ${{ github.ref_name }}
+          TGT_RELEASE_VERSION: ${{ env.TAG }}
 
       - name: Push version bump change
         uses: EndBug/add-and-commit@v9
@@ -38,7 +49,7 @@ jobs:
           add: fxmanifest.lua
           push: true
           default_author: github_actions
-          message: "chore: bump version to ${{ github.ref_name }}"
+          message: "chore: bump version to ${{ env.TAG }}"
 
       - name: Install dependencies
         run: bun install --frozen-lockfile
@@ -58,13 +69,18 @@ jobs:
           cp -r ./web/images ./temp/ox_inventory/web/images
           cd ./temp && zip -r ../ox_inventory.zip ./ox_inventory
 
-      - name: Create release
-        run: gh release create "$TAG" ox_inventory.zip --title "$TAG" --generate-notes
+      - name: Publish release
+        # Releases made on GitHub's website already exist by now, so only need the file
+        run: |
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" ox_inventory.zip --clobber
+          else
+            gh release create "$TAG" ox_inventory.zip --title "$TAG" --generate-notes
+          fi
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.ref_name }}
 
       - name: Update tag
         uses: EndBug/latest-tag@v1
         with:
-          ref: ${{ github.ref_name }}
+          ref: ${{ env.TAG }}

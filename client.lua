@@ -3,6 +3,7 @@ if not lib then return end
 require 'modules.bridge.client'
 require 'modules.interface.client'
 require 'modules.theme.client'
+require 'modules.sling.client'
 
 local Utils = require 'modules.utils.client'
 local Weapon = require 'modules.weapon.client'
@@ -327,6 +328,7 @@ function client.openInventory(inv, data)
 
     currentInventory = right or defaultInventory
     left.items = PlayerData.inventory
+    left.slingSlot = shared.slingslot
     left.groups = PlayerData.groups
     lastPlayerInventory = left
 
@@ -386,6 +388,7 @@ RegisterNetEvent('ox_inventory:forceOpenInventory', function(left, right)
 	currentInventory = right or defaultInventory
 	currentInventory.ignoreSecurityChecks = true
 	left.items = PlayerData.inventory
+	left.slingSlot = shared.slingslot
 	left.groups = PlayerData.groups
 
 	SendNUIMessage({
@@ -569,6 +572,10 @@ local function useSlot(slot, noAnim)
 			data:effect({name = item.name, slot = item.slot, metadata = item.metadata})
 		elseif data.weapon then
 			if EnableWeaponWheel or not client.player:get('canUseWeapons') then return end
+
+			if data.longgun and slot ~= shared.slingslot then
+				return lib.notify({ id = 'sling_required', type = 'error', description = locale('sling_required') })
+			end
 
 			if IsCinematicCamRendering() then SetCinematicModeActive(false) end
 
@@ -909,6 +916,7 @@ local function registerCommands()
 	})
 
 	local shiftedKeys = {}
+	local slingKey
 
 	lib.addKeybind({
 		name = 'hotbar',
@@ -927,7 +935,7 @@ local function registerCommands()
 				end
 			end
 
-			SendNUIMessage({ action = 'toggleHotbar', data = { keys = keys } })
+			SendNUIMessage({ action = 'toggleHotbar', data = { keys = keys, slingKey = slingKey and slingKey:getCurrentKey() } })
 		end
 	})
 
@@ -949,6 +957,28 @@ local function registerCommands()
 			onPressed = function()
 				if invOpen or EnableWeaponWheel or not invHotkeys or IsNuiFocused() or not Hotbar.CanUseKey(true) then return end
 				useSlot(i)
+			end
+		})
+	end
+
+	if shared.slingslot then
+		slingKey = lib.addKeybind({
+			name = 'slinghotkey',
+			description = locale('use_sling'),
+			defaultKey = '6',
+			onPressed = function(self)
+				if invOpen or EnableWeaponWheel or not invHotkeys or IsNuiFocused() then return end
+
+				-- In a police car, the same key may belong to the hotbar or the radar
+				if Hotbar.IsShifted() or LocalPlayer.state.seekerHasKeys then
+					local key = self:getCurrentKey()
+
+					for i = 1, 5 do
+						if shiftedKeys[i]:getCurrentKey() == key then return end
+					end
+				end
+
+				useSlot(shared.slingslot)
 			end
 		})
 	end
@@ -1330,6 +1360,7 @@ RegisterNetEvent('ox_inventory:setPlayerInventory', function(currentDrops, inven
 			description = v.description,
 			buttons = buttons,
 			ammoName = v.ammoname,
+			longgun = v.longgun,
 			image = v.client?.image
 		}
 	end
@@ -1433,6 +1464,7 @@ RegisterNetEvent('ox_inventory:setPlayerInventory', function(currentDrops, inven
 			leftInventory = {
 				id = cache.playerId,
 				slots = shared.playerslots,
+				slingSlot = shared.slingslot,
 				items = PlayerData.inventory,
 				maxWeight = shared.playerweight,
 			},
@@ -1695,6 +1727,7 @@ RegisterNetEvent('ox_inventory:viewInventory', function(left, right)
 	currentInventory.ignoreSecurityChecks = true
     currentInventory.type = 'inspect'
 	left.items = PlayerData.inventory
+	left.slingSlot = shared.slingslot
 	left.groups = PlayerData.groups
 
 	SendNUIMessage({

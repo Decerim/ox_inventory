@@ -14,6 +14,7 @@ local db = require 'modules.mysql.server'
 local Items = require 'modules.items.server'
 local Inventory = require 'modules.inventory.server'
 local Utils = require 'modules.utils.server'
+local updateSling = require 'modules.sling.server'
 
 ---@param player table
 ---@param data table?
@@ -57,6 +58,8 @@ function server.setPlayerInventory(player, data)
         end
     end
 
+    Inventory.ArrangeSling(inventory, shared.playerslots)
+
     player.source = tonumber(player.source)
     local inv = Inventory.Create(player.source, player.name, 'player', shared.playerslots, totalWeight,
         shared.playerweight, player.identifier, inventory)
@@ -76,6 +79,7 @@ function server.setPlayerInventory(player, data)
         -- Items may have changed while waiting for the player's ped
         TriggerClientEvent('ox_inventory:setPlayerInventory', player.source, Inventory.Drops, inv.items, inv.weight,
             inv.player)
+        updateSling(inv)
     end
 end
 
@@ -312,7 +316,8 @@ local function openInventory(source, invType, data, ignoreSecurityChecks)
         items = right.items,
         coords = closestCoords or right.coords,
         distance = right.distance,
-        instance = right.instance
+        instance = right.instance,
+        slingSlot = right.slingSlot
     }
 end
 
@@ -425,6 +430,12 @@ lib.callback.register('ox_inventory:useItem', function(source, itemName, slot, m
         if not data then return end
 
         slot = data.slot
+
+        if item.longgun and slot ~= inventory.slingSlot then
+            return TriggerClientEvent('ox_lib:notify', source,
+                { type = 'error', description = locale('sling_required') })
+        end
+
         local durability = data.metadata.durability --[[@as number|boolean|nil]]
         local consume = item.consume
         local label = data.metadata.label or item.label

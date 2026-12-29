@@ -85,7 +85,30 @@ export const isSlotWithItem = (slot: Slot, strict: boolean = false): slot is Slo
 export const canStack = (sourceSlot: Slot, targetSlot: Slot) =>
   sourceSlot.name === targetSlot.name && isEqual(sourceSlot.metadata, targetSlot.metadata);
 
-export const findAvailableSlot = (item: Slot, data: ItemData, items: Slot[]) => {
+/** Position of a slot in the inventory's items, as the sling isn't numbered after the other slots. */
+export const getSlotIndex = (inventory: Inventory, slot: number) =>
+  slot === inventory.slingSlot ? inventory.slots : slot - 1;
+
+export const getSlot = (inventory: Inventory, slot: number): Slot | undefined =>
+  inventory.items[getSlotIndex(inventory, slot)];
+
+export const getSling = (inventory: Inventory) =>
+  inventory.slingSlot === undefined ? undefined : getSlot(inventory, inventory.slingSlot);
+
+/** Long guns go straight to an empty sling, wherever in the player's inventory they were dropped. */
+export const getEmptySling = (inventory: Inventory, data: ItemData) => {
+  const sling = data.longgun ? getSling(inventory) : undefined;
+
+  return sling?.name === undefined ? sling : undefined;
+};
+
+export const findAvailableSlot = (item: Slot, data: ItemData, inventory: Inventory) => {
+  const sling = getEmptySling(inventory, data);
+
+  if (sling) return sling;
+
+  const items = inventory.items.slice(0, inventory.slots);
+
   if (!data.stack) return items.find((target) => target.name === undefined);
 
   const stackableSlot = items.find((target) => target.name === item.name && isEqual(target.metadata, item.metadata));

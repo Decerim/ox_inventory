@@ -4,6 +4,7 @@ local function useExport(resource, export)
 	end
 end
 
+local Sling = require 'modules.sling.shared'
 local ItemList = {}
 local isServer = IsDuplicityVersion()
 
@@ -86,6 +87,7 @@ for type, data in pairs(lib.load('data.weapons') or {}) do
 			v.stack = v.throwable and true or false
 			v.durability = v.durability or 0.05
 			v.weapon = true
+			v.longgun = shared.slingslot and Sling.IsLongGun(v) or nil
 		else
 			v.stack = true
 		end

@@ -58,6 +58,16 @@ In the front seats of an emergency vehicle, while Jace's Lighting System (JLS) i
 - JLS can't be asked which vehicles it is set up for. List exceptions by spawn name, `true` to move the hotbar and `false` to leave it: `setr inventory:hotbarshiftmodels '{"fbi3": true, "firetruk": false}'`
 - Any running resource with "jls" in its name counts as JLS. If yours is called something else: `setr inventory:hotbarshiftresource "my_lights"`
 
+### Long gun sling
+
+Players can carry one long gun, in a dedicated slot below their inventory. It hangs across their chest, where everyone can see it, until they draw it with `6` (can be changed in the FiveM key bindings).
+
+- Weapons using rifle, shotgun, sniper or musket ammo are long guns, except the sawn-off and double barrel shotguns. To change one, add `longgun = true` or `longgun = false` to it in `data/weapons.lua`.
+- Long guns can't be put in bags, unless the bag has a whitelist which includes the weapon.
+- Players who already had several keep them, but can only use the one on the sling, and can't pick up another until the rest are gone.
+- To adjust how the weapon hangs, set its bone, offset and rotation. This can be done while playing: `setr inventory:slingposition "[24818, 0.05, 0.2, 0.0, 0.0, -40.0, 180.0]"`
+- To turn this off: `setr inventory:sling false`
+
 ### Shops
 
 - Restricted access based on groups and licenses.

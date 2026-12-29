@@ -213,6 +213,19 @@ lib.callback.register('ox_inventory:buyItem', function(source, data)
 
 		local shop = shopId and Shops[shopType][shopId] or Shops[shopType]
 		local fromData = shop.items[data.fromSlot]
+
+		if fromData and playerInv.slingSlot then
+			if Items(fromData.name)?.longgun then
+				if Inventory.FindLongGun(playerInv) then
+					return false, false, { type = 'error', description = locale('sling_limit') }
+				end
+
+				data.toSlot = playerInv.slingSlot
+			elseif data.toSlot == playerInv.slingSlot then
+				return false, false, { type = 'error', description = locale('sling_invalid') }
+			end
+		end
+
 		local toData = playerInv.items[data.toSlot]
 
 		if fromData then

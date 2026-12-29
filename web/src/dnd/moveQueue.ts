@@ -1,5 +1,6 @@
 import { store } from '../store';
 import { confirmMove, queueMove, rejectMove, sendMove, setContainerWeight } from '../store/inventory';
+import { getSlot } from '../helpers';
 import { InventoryType, SlotRef } from '../typings';
 import { fetchNui } from '../utils/fetchNui';
 
@@ -106,5 +107,5 @@ export const finishMoves = (callback: () => void) => {
 /** Same as afterMoves, but skipped if the player's slot turns out to not hold the item. */
 export const afterMovesWithItem = (item: { slot: number; name?: string }, callback: () => void) =>
   afterMoves(() => {
-    if (getState().leftInventory.items[item.slot - 1]?.name === item.name) callback();
+    if (getSlot(getState().leftInventory, item.slot)?.name === item.name) callback();
   });

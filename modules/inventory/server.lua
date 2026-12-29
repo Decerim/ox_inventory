@@ -399,6 +399,76 @@ local function minimal(inv)
 end
 
 local Items = require 'modules.items.server'
+local Sling = require 'modules.sling.shared'
+
+---Finds a long gun carried by a player, who may only have one.
+---@param inv OxInventory
+---@param ignoreSlot? number
+---@return SlotWithItem?
+local function findLongGun(inv, ignoreSlot)
+	for slot, item in pairs(inv.items) do
+		if slot ~= ignoreSlot and Items(item.name)?.longgun then return item end
+	end
+end
+
+Inventory.FindLongGun = findLongGun
+
+---Checks if an item can go in a slot, as long guns are limited to the sling on players.
+---@param inv OxInventory
+---@param slot number
+---@param item SlotWithItem
+---@param otherItem SlotWithItem? the item leaving the slot
+---@param sameInventory boolean
+---@param containerItem SlotWithItem? the item holding the container, if the item is moving into one
+---@return string? reason locale key for why it can't
+local function checkSling(inv, slot, item, otherItem, sameInventory, containerItem)
+	local isLongGun = Items(item.name)?.longgun
+
+	if inv.slingSlot and slot == inv.slingSlot then
+		if not isLongGun then return 'sling_invalid' end
+		if not sameInventory and findLongGun(inv, slot) then return 'sling_limit' end
+	elseif isLongGun and inv.slingSlot then
+		if not sameInventory then return findLongGun(inv) and 'sling_limit' or 'sling_required' end
+
+		-- Players may still have several from before the limit, and can choose which one is slung
+		if not otherItem or not Items(otherItem.name)?.longgun then return 'sling_required' end
+	elseif isLongGun and containerItem and not Items.containers[containerItem.name]?.whitelist?[item.name] then
+		-- Bags are carried too, so they can't get around the limit unless made for that weapon
+		return 'sling_container'
+	end
+end
+
+---Moves a long gun into the sling, or out of it if the sling is disabled, for items which were saved elsewhere.
+---@param items table<number, SlotWithItem>
+---@param slots number
+function Inventory.ArrangeSling(items, slots)
+	local slung = items[Sling.slot]
+
+	if slung and not Items(slung.name)?.longgun then
+		for i = 1, slots do
+			if not items[i] then
+				items[Sling.slot], items[i] = nil, slung
+				slung.slot = i
+				slung = nil
+				break
+			end
+		end
+	end
+
+	if slung or not shared.slingslot then return end
+
+	local first
+
+	for slot, item in pairs(items) do
+		if Items(item.name)?.longgun and (not first or slot < first) then first = slot end
+	end
+
+	if first then
+		slung = items[first]
+		items[first], items[Sling.slot] = nil, slung
+		slung.slot = Sling.slot
+	end
+end
 
 ---@param inv inventory
 ---@param item table | string
@@ -626,7 +696,8 @@ function Inventory.Create(id, label, invType, slots, weight, maxWeight, owner, i
 		time = os.time(),
 		groups = groups,
 		openedBy = {},
-        dbId = dbId
+        dbId = dbId,
+		slingSlot = invType == 'player' and shared.slingslot or nil
 	}
 
 	if invType == 'drop' or invType == 'temp' or invType == 'dumpster' then
@@ -664,6 +735,10 @@ function Inventory.Remove(inv)
         Inventory.Drops[inv.id] = nil
     elseif inv.player then
         activeIdentifiers[inv.owner] = nil
+
+        if (inv.slingSignature or '') ~= '' and DoesPlayerExist(inv.id) then
+            Player(inv.id).state:set('sling', nil, true)
+        end
     end
 
     for playerId in pairs(inv.openedBy) do
@@ -1164,7 +1239,19 @@ function Inventory.AddItem(inv, item, count, metadata, slot, cb)
 
 	metadata = assertMetadata(metadata)
 
-	if slot then
+	if inv.slingSlot then
+		if item.longgun then
+			if count > 1 or findLongGun(inv) then return false, 'sling_limit' end
+
+			slotMetadata, slotCount = Items.Metadata(inv.id, item, metadata and table.clone(metadata) or {}, count)
+			-- Without a slot, the response is an array like it is for other weapons
+			toSlot = slot and inv.slingSlot or { { slot = inv.slingSlot, count = slotCount, metadata = slotMetadata } }
+		elseif slot == inv.slingSlot then
+			slot = nil
+		end
+	end
+
+	if slot and not toSlot then
 		local slotData = inv.items[slot]
 		slotMetadata, slotCount = Items.Metadata(inv.id, item, metadata and table.clone(metadata) or {}, count)
 
@@ -1331,7 +1418,7 @@ function Inventory.GetItemSlots(inv, item, metadata, strict)
 	local tablematch = strict and table.matches or table.contains
 
 	for k, v in pairs(inv.items) do
-		emptySlots -= 1
+		if k ~= inv.slingSlot then emptySlots -= 1 end
 		if v.name == item.name then
 			if metadata and v.metadata == nil then
 				v.metadata = {}
@@ -1341,6 +1428,10 @@ function Inventory.GetItemSlots(inv, item, metadata, strict)
 				slots[k] = v.count
 			end
 		end
+	end
+
+	if inv.slingSlot and item.longgun then
+		emptySlots = findLongGun(inv) and 0 or 1
 	end
 
 	return slots, totalCount, emptySlots
@@ -1600,7 +1691,24 @@ exports('CreateDropFromPlayer', function(playerId)
 	if not playerInventory or not next(playerInventory.items) then return end
 
 	local dropId = generateInvId()
-	local inventory = Inventory.Create(dropId, ('Drop %s'):format(dropId:gsub('%D', '')), 'drop', playerInventory.slots, playerInventory.weight, playerInventory.maxWeight, false, table.clone(playerInventory.items))
+	local items, slots = table.clone(playerInventory.items), playerInventory.slots
+	local slung = items[Sling.slot]
+
+	if slung then
+		-- Drops have no sling
+		local slot = Inventory.GetEmptySlot(playerInventory)
+
+		if not slot then
+			slots += 1
+			slot = slots
+		end
+
+		slung = table.clone(slung)
+		slung.slot = slot
+		items[Sling.slot], items[slot] = nil, slung
+	end
+
+	local inventory = Inventory.Create(dropId, ('Drop %s'):format(dropId:gsub('%D', '')), 'drop', slots, playerInventory.weight, playerInventory.maxWeight, false, items)
 
 	if not inventory then return end
 
@@ -1801,6 +1909,11 @@ lib.callback.register('ox_inventory:swapItems', function(source, data)
 			if container then
 				containerItem = playerInventory.items[playerInventory.containerSlot]
 			end
+
+			local reason = checkSling(toInventory, data.toSlot, fromData, toData, sameInventory, toInventory.type == 'container' and containerItem or nil)
+				or toData and checkSling(fromInventory, data.fromSlot, toData, fromData, sameInventory, fromInventory.type == 'container' and containerItem or nil)
+
+			if reason then return false, reason end
 
 			local hookPayload = {
 				source = source,
@@ -2108,6 +2221,8 @@ function Inventory.Return(source)
         end
     end
 
+    Inventory.ArrangeSling(inventory, inv.slots)
+
     inv.changed = true
     inv.weight = totalWeight
     inv.items = inventory
@@ -2228,6 +2343,10 @@ function Inventory.GetSlotForItem(inv, itemName, metadata)
 	local item = Items(itemName) --[[@as OxServerItem?]]
 
 	if not inventory or not item then return end
+
+	if inventory.slingSlot and item.longgun then
+		return not findLongGun(inventory) and inventory.slingSlot or nil
+	end
 
 	metadata = assertMetadata(metadata)
 	local items = inventory.items

@@ -1,5 +1,5 @@
 import { CaseReducer, createNextState, current, original, PayloadAction } from '@reduxjs/toolkit';
-import { canStack, isSlotWithItem, itemDurability } from '.';
+import { canStack, getSlot, getSlotIndex, isSlotWithItem, itemDurability } from '.';
 import { Items } from '../store/items';
 import { Inventory, InventorySide, PendingMove, Slot, SlotRef, State } from '../typings';
 
@@ -10,8 +10,8 @@ const touches = (move: PendingMove, ref: SlotRef) =>
 
 /** Returns the content of both slots after a move, or null if the slots no longer hold what the player moved. */
 const resolveMove = (inventories: Inventories, { from, to, count }: PendingMove): { from: Slot; to: Slot } | null => {
-  const source = inventories[from.side].items[from.slot - 1];
-  const target = inventories[to.side].items[to.slot - 1];
+  const source = getSlot(inventories[from.side], from.slot);
+  const target = getSlot(inventories[to.side], to.slot);
 
   if (!source || !target || !isSlotWithItem(source)) return null;
   if (source.name !== from.name || target.name !== to.name) return null;
@@ -44,9 +44,13 @@ const resolveMove = (inventories: Inventories, { from, to, count }: PendingMove)
   };
 };
 
+const setSlot = (inventory: Inventory, slot: Slot) => {
+  inventory.items[getSlotIndex(inventory, slot.slot)] = slot;
+};
+
 export const writeResult = (inventories: Inventories, move: PendingMove, result: PendingMove['result']) => {
-  if (result?.from) inventories[move.from.side].items[move.from.slot - 1] = result.from;
-  if (result?.to) inventories[move.to.side].items[move.to.slot - 1] = result.to;
+  if (result?.from) setSlot(inventories[move.from.side], result.from);
+  if (result?.to) setSlot(inventories[move.to.side], result.to);
 };
 
 /** Marks a move as sent, storing its expected outcome. Returns false if it can no longer be made. */

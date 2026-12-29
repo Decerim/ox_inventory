@@ -10,11 +10,12 @@
 $mainFont: var(--font, 'Inter', sans-serif);
 
 $gridCols: 5;
-$gridRows: 5;
+$gridRows: 6;
 $gridSize: 10.2vh;
 $gridGap: 0.5vh;
 $rowSize: $gridSize + 0.22vh;
 $containerSize: $gridRows * $rowSize + ($gridRows - 1) * $gridGap;
+$panelGap: 1vh;
 
 @mixin panel($background: var(--popup)) {
   background-color: $background;
@@ -315,7 +316,7 @@ body.inv-dragging {
   @include panel(var(--band));
   display: flex;
   flex-direction: column;
-  gap: 1vh;
+  gap: $panelGap;
   padding: 1.2vh;
 }
 
@@ -373,6 +374,40 @@ body.inv-dragging {
   gap: $gridGap;
   overflow-y: scroll;
   border-radius: var(--radius);
+
+  // the sling takes the place of the last row
+  &.has-sling {
+    height: $containerSize - $rowSize - $gridGap;
+  }
+}
+
+// a player's long gun, kept apart from the grid
+.inventory-sling {
+  display: flex;
+  justify-content: space-between;
+  gap: $gridGap;
+  height: $rowSize;
+  margin-top: $gridGap - $panelGap;
+
+  .inventory-slot {
+    flex: 1;
+    background-size: auto 6.6vh;
+  }
+}
+
+.inventory-sling-label {
+  box-sizing: border-box;
+  width: $gridSize;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 0.6vh;
+  color: var(--text-muted);
+  p {
+    font-size: var(--font-sm);
+    font-weight: 600;
+  }
 }
 
 // inventory slots

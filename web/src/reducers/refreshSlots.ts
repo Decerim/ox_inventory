@@ -1,4 +1,4 @@
-import { itemDurability } from '../helpers';
+import { getSlotIndex, itemDurability } from '../helpers';
 import { settleSlot, withPendingMoves } from '../helpers/moves';
 import { Items } from '../store/items';
 import { InventorySide, InventoryType, Slot, State } from '../typings';
@@ -32,7 +32,7 @@ export const refreshSlotsReducer = withPendingMoves<Payload>((state, action) => 
             ? 'leftInventory'
             : 'rightInventory';
 
-        confirmed[side].items[item.slot - 1] = {
+        confirmed[side].items[getSlotIndex(confirmed[side], item.slot)] = {
           ...item,
           durability: itemDurability(item.metadata, curTime),
         } as Slot;

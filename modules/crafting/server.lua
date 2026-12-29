@@ -190,6 +190,15 @@ lib.callback.register('ox_inventory:craftItem', function(source, id, index, reci
 				end
 			end
 
+			if left.slingSlot and craftedItem.longgun then
+				local slung = Inventory.FindLongGun(left)
+
+				-- A long gun can still be made out of the one being carried
+				if craftCount > 1 or slung and (not tbl[slung.slot] or tbl[slung.slot] < 1 or Inventory.FindLongGun(left, slung.slot)) then
+					return false, 'sling_limit'
+				end
+			end
+
             local lockIds = {}
 
             for slot in pairs(tbl) do

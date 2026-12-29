@@ -25,8 +25,9 @@ export const buildInventory = (inventory: Inventory, previous?: Inventory): Inve
 
   return {
     ...inventory,
-    items: Array.from(Array(inventory.slots), (_, index) => {
-      let item: Slot = slots.get(index + 1) || { slot: index + 1 };
+    items: Array.from(Array(inventory.slots + (inventory.slingSlot === undefined ? 0 : 1)), (_, index) => {
+      const slot = index < inventory.slots ? index + 1 : (inventory.slingSlot as number);
+      let item: Slot = slots.get(slot) || { slot };
 
       if (item.name) {
         if (typeof Items[item.name] === 'undefined') getItemData(item.name);

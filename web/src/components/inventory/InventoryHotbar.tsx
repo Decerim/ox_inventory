@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { getItemUrl, isSlotWithItem } from '../../helpers';
+import { getItemUrl, getSling, isSlotWithItem } from '../../helpers';
 import useNuiEvent from '../../hooks/useNuiEvent';
 import { Items } from '../../store/items';
 import WeightBar from '../utils/WeightBar';
@@ -10,19 +10,25 @@ import SlideUp from '../utils/transitions/SlideUp';
 
 const InventoryHotbar: React.FC = () => {
   const [hotbarVisible, setHotbarVisible] = useState(false);
-  const items = useAppSelector(selectLeftInventory).items.slice(0, 5);
+  const inventory = useAppSelector(selectLeftInventory);
+  const sling = getSling(inventory);
+  const items = inventory.items.slice(0, Math.min(5, inventory.slots));
+
+  if (sling?.name) items.push(sling);
 
   // The keys on show when they aren't the slot numbers, e.g. in a police car
   const [keys, setKeys] = useState<string[]>();
+  const [slingKey, setSlingKey] = useState<string>();
 
   //stupid fix for timeout
   const [handle, setHandle] = useState<ReturnType<typeof setTimeout>>();
-  useNuiEvent<{ keys?: string[] } | undefined>('toggleHotbar', (data) => {
+  useNuiEvent<{ keys?: string[]; slingKey?: string } | undefined>('toggleHotbar', (data) => {
     if (hotbarVisible) {
       setHotbarVisible(false);
     } else {
       if (handle) clearTimeout(handle);
       setKeys(data?.keys);
+      setSlingKey(data?.slingKey);
       setHotbarVisible(true);
       setHandle(setTimeout(() => setHotbarVisible(false), 3000));
     }
@@ -42,7 +48,9 @@ const InventoryHotbar: React.FC = () => {
             {isSlotWithItem(item) && (
               <div className="item-slot-wrapper">
                 <div className="hotbar-slot-header-wrapper">
-                  <div className="inventory-slot-number">{keys?.[item.slot - 1] ?? item.slot}</div>
+                  <div className="inventory-slot-number">
+                    {item === sling ? slingKey : (keys?.[item.slot - 1] ?? item.slot)}
+                  </div>
                   <div className="item-slot-info-wrapper">
                     <p>
                       {item.weight > 0
